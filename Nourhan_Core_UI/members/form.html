@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% from "_form_macros.html" import text_field, select_field, textarea_field, form_buttons %}
+{% set title = 'Add member' if mode == 'create' else 'Edit member' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <div class="card-header">
+    {% if mode == 'edit' %}{{ member.first_name }} {{ member.last_name }} <span class="text-muted fw-normal">&middot; {{ member.member_code }}</span>
+    {% else %}New member <span class="text-muted fw-normal">&middot; the membership ID is created automatically</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        {{ text_field('first_name', 'First name', form, errors, required=True, maxlength=50) }}
+        {{ text_field('last_name', 'Last name', form, errors, required=True, maxlength=50) }}
+        {{ text_field('phone', 'Phone number', form, errors, type='tel', required=True, maxlength=20, help='Example: 01012345678') }}
+        {{ text_field('email', 'Email', form, errors, type='email', maxlength=100, help='Optional') }}
+        {{ select_field('gender', 'Gender', form, errors, [('male', 'Male'), ('female', 'Female')], required=True, blank='Choose...') }}
+        {{ text_field('date_of_birth', 'Date of birth', form, errors, type='date', help='Optional', attrs={'max': today}) }}
+        {{ text_field('join_date', 'Join date', form, errors, type='date', required=True, attrs={'max': today}) }}
+        {{ select_field('trainer_id', 'Trainer', form, errors, trainers, blank='No trainer', help='Optional') }}
+        {{ textarea_field('notes', 'Notes', form, errors, help='Optional. Up to 500 characters.') }}
+      </div>
+      {{ form_buttons(url_for('members.detail', member_id=member.id) if mode == 'edit' else url_for('members.index'),
+                      'Save changes' if mode == 'edit' else 'Add member') }}
+    </form>
+  </div>
+</div>
+{% endblock %}

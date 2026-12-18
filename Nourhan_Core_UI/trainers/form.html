@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% from "_form_macros.html" import text_field, switch_field, form_buttons %}
+{% set title = 'Add trainer' if mode == 'create' else 'Edit trainer' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <div class="card-header">{% if mode == 'edit' %}{{ trainer.first_name }} {{ trainer.last_name }}{% else %}New trainer{% endif %}</div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        {{ text_field('first_name', 'First name', form, errors, required=True, maxlength=50) }}
+        {{ text_field('last_name', 'Last name', form, errors, required=True, maxlength=50) }}
+        {{ text_field('phone', 'Phone number', form, errors, type='tel', required=True, maxlength=20, help='Example: 01012345678') }}
+        {{ text_field('email', 'Email', form, errors, type='email', maxlength=100, help='Optional') }}
+        {{ text_field('specialization', 'Specialization', form, errors, required=True, maxlength=60, help='For example: CrossFit, Yoga, Boxing') }}
+        {{ text_field('hire_date', 'Hire date', form, errors, type='date', required=True, attrs={'max': today}) }}
+        {{ switch_field('is_active', 'Active (currently works at the gym)', form, help='Inactive trainers cannot be assigned to new members.') }}
+      </div>
+      {{ form_buttons(url_for('trainers.detail', trainer_id=trainer.id) if mode == 'edit' else url_for('trainers.index'),
+                      'Save changes' if mode == 'edit' else 'Add trainer') }}
+    </form>
+  </div>
+</div>
+{% endblock %}

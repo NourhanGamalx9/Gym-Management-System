@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% from "_form_macros.html" import text_field, switch_field, form_buttons %}
+{% set title = 'Create plan' if mode == 'create' else 'Edit plan' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <div class="card-header">{% if mode == 'edit' %}{{ plan.name }}{% else %}New membership plan{% endif %}</div>
+  <div class="card-body">
+    {% if mode == 'edit' %}
+    <div class="alert alert-info small">
+      <i class="bi bi-info-circle me-1"></i>Changes apply to <strong>new</strong> subscriptions only. Subscriptions already sold keep the price and dates they were sold with.
+    </div>
+    {% endif %}
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        {{ text_field('name', 'Plan name', form, errors, required=True, maxlength=50, help='For example: Monthly Basic') }}
+        {{ text_field('duration_days', 'Duration (days)', form, errors, type='number', required=True, attrs={'min': 1, 'max': 1095, 'step': 1}, help='30 = one month, 365 = one year') }}
+        {{ text_field('price', 'Price (' ~ currency ~ ')', form, errors, type='number', required=True, attrs={'min': 0.01, 'step': 0.01}) }}
+        {{ switch_field('is_active', 'Active (can be sold)', form, help='Inactive plans stay in the history but cannot be chosen for new subscriptions.', col='col-md-6 align-self-center') }}
+      </div>
+      {{ form_buttons(url_for('plans.index'), 'Save changes' if mode == 'edit' else 'Create plan') }}
+    </form>
+  </div>
+</div>
+{% endblock %}

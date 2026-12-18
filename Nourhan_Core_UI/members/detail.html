@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ member.first_name }} {{ member.last_name }}{% endblock %}
+{% block page_title %}Member details{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a href="{{ url_for('members.index') }}" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>All members</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{{ url_for('subscriptions.create', member_id=member.id) }}"><i class="bi bi-plus-lg me-1"></i>New subscription</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('members.edit', member_id=member.id) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
+    {% if current_user.is_admin %}
+      {% if member.subscriptions %}
+        <button type="button" class="btn btn-outline-danger" disabled
+                title="This member has subscription history and cannot be deleted"><i class="bi bi-trash me-1"></i>Delete</button>
+      {% else %}
+        <form method="post" action="{{ url_for('members.delete', member_id=member.id) }}"
+              data-confirm="Delete member {{ member.first_name }} {{ member.last_name }} ({{ member.member_code }})? This cannot be undone.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span class="avatar avatar-lg">{{ (member.first_name ~ ' ' ~ member.last_name)|initials }}</span>
+          <div>
+            <h2 class="h5 mb-1">{{ member.first_name }} {{ member.last_name }}</h2>
+            <div class="text-muted small mb-1">{{ member.member_code }}</div>
+            {{ status_badge(member.status) }}
+          </div>
+        </div>
+        <dl class="detail-list mb-0">
+          <dt>Phone</dt><dd>{{ member.phone }}</dd>
+          <dt>Email</dt><dd>{{ member.email or '-' }}</dd>
+          <dt>Gender</dt><dd>{{ member.gender|capitalize }}</dd>
+          <dt>Date of birth</dt><dd>{% if member.date_of_birth %}{{ member.date_of_birth|fmt_date }} ({{ member.age }} years){% else %}-{% endif %}</dd>
+          <dt>Joined</dt><dd>{{ member.join_date|fmt_date }}</dd>
+          <dt>Trainer</dt>
+          <dd>{% if member.trainer_id %}<a href="{{ url_for('trainers.detail', trainer_id=member.trainer_id) }}">{{ member.trainer_name }}</a>{% else %}-{% endif %}</dd>
+          <dt>Notes</dt><dd>{{ member.notes or '-' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+      <div class="col"><div class="card"><div class="card-body py-3"><div class="stat-label">Subscriptions</div><div class="stat-value">{{ member.subscriptions|length }}</div></div></div></div>
+      <div class="col"><div class="card"><div class="card-body py-3"><div class="stat-label">Total paid</div><div class="stat-value">{{ member.total_paid|money }}</div></div></div></div>
+      <div class="col"><div class="card"><div class="card-body py-3"><div class="stat-label">Payments</div><div class="stat-value">{{ member.payments|length }}</div></div></div></div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Subscription history</div>
+      {% if member.subscriptions %}
+      <div class="table-responsive">
+        <table class="table table-compact table-hover align-middle mb-0">
+          <thead><tr><th>Plan</th><th>Period</th><th>Status</th><th class="text-end">Price</th><th class="text-end">Paid</th><th class="text-end">Balance</th></tr></thead>
+          <tbody>
+          {% for s in member.subscriptions %}
+            <tr>
+              <td class="text-nowrap"><a class="text-decoration-none" href="{{ url_for('subscriptions.detail', subscription_id=s.id) }}">{{ s.plan_name }}</a></td>
+              <td class="text-nowrap small">{{ s.start_date|fmt_date }}<br><span class="text-muted">to</span> {{ s.end_date|fmt_date }}</td>
+              <td>{{ status_badge(s.status) }}</td>
+              <td class="text-end text-nowrap">{{ s.price_at_purchase|money }}</td>
+              <td class="text-end text-nowrap">{{ s.paid|money }}</td>
+              <td class="text-end text-nowrap {% if s.balance > 0 %}text-danger fw-semibold{% endif %}">{{ s.balance|money }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="card-body text-muted">This member has not bought a subscription yet.</div>{% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">Payment history</div>
+      {% if member.payments %}
+      <div class="table-responsive">
+        <table class="table table-compact table-hover align-middle mb-0">
+          <thead><tr><th>Date</th><th>Plan</th><th>Method</th><th>Received by</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+          {% for p in member.payments %}
+            <tr>
+              <td class="text-nowrap">{{ p.payment_date|fmt_date }}</td><td class="text-nowrap">{{ p.plan_name }}</td>
+              <td>{{ p.method|label }}</td><td>{{ p.received_by_name or '-' }}</td>
+              <td class="text-end fw-semibold text-nowrap">{{ p.amount|money }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="card-body text-muted">No payments recorded.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+/* =====================================================================
+   Gym Management System - visual identity
+   Dark slate sidebar + orange accent on top of Bootstrap 5.
+   ===================================================================== */
+:root {
+  --gym-dark: #0f172a;
+  --gym-dark-2: #1e293b;
+  --gym-accent: #ea580c;          /* buttons (white text stays readable) */
+  --gym-accent-hover: #c2410c;
+  --gym-accent-bright: #fb923c;   /* highlights on the dark sidebar */
+  --gym-bg: #f1f5f9;
+  --gym-border: #e2e8f0;
+  --sidebar-width: 260px;
+  --topbar-height: 64px;
+
+  /* Make Bootstrap's "primary" colour our orange. */
+  --bs-primary: #ea580c;
+  --bs-primary-rgb: 234, 88, 12;
+  --bs-primary-text-emphasis: #7c2d12;
+  --bs-primary-bg-subtle: #ffedd5;
+  --bs-link-color: #c2410c;
+  --bs-link-color-rgb: 194, 65, 12;
+  --bs-link-hover-color: #9a3412;
+  --bs-link-hover-color-rgb: 154, 52, 18;
+  --bs-body-bg: var(--gym-bg);
+  --bs-body-color: #1e293b;
+  --bs-border-radius: 0.5rem;
+}
+
+body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+.min-w-0 { min-width: 0; }
+
+.btn-primary {
+  --bs-btn-bg: var(--gym-accent); --bs-btn-border-color: var(--gym-accent);
+  --bs-btn-hover-bg: var(--gym-accent-hover); --bs-btn-hover-border-color: var(--gym-accent-hover);
+  --bs-btn-active-bg: #9a3412; --bs-btn-active-border-color: #9a3412;
+  --bs-btn-disabled-bg: var(--gym-accent); --bs-btn-disabled-border-color: var(--gym-accent);
+  --bs-btn-focus-shadow-rgb: 234, 88, 12;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--gym-accent); --bs-btn-border-color: var(--gym-accent);
+  --bs-btn-hover-bg: var(--gym-accent); --bs-btn-hover-border-color: var(--gym-accent);
+  --bs-btn-active-bg: var(--gym-accent-hover); --bs-btn-active-border-color: var(--gym-accent-hover);
+}
+.form-control:focus, .form-select:focus { border-color: #fdba74; box-shadow: 0 0 0 .2rem rgba(234, 88, 12, .2); }
+
+/* ---------- Sidebar ---------- */
+.sidebar { --bs-offcanvas-width: 270px; width: var(--sidebar-width); border: 0; }
+.sidebar-inner {
+  display: flex; flex-direction: column; height: 100%; width: 100%;
+  background: var(--gym-dark); color: #cbd5e1;
+}
+.sidebar-brand { display: flex; align-items: center; justify-content: space-between; height: var(--topbar-height); padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.brand-link { display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
+.brand-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--gym-accent); color: #fff; font-size: 1.2rem; }
+.brand-icon-lg { width: 64px; height: 64px; font-size: 2rem; border-radius: 16px; }
+.sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+.sidebar-link { display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 4px; border-radius: 8px; color: #cbd5e1; text-decoration: none; font-weight: 500; border-left: 3px solid transparent; }
+.sidebar-link i { font-size: 1.15rem; width: 22px; text-align: center; }
+.sidebar-link:hover { background: var(--gym-dark-2); color: #fff; }
+.sidebar-link.active { background: var(--gym-dark-2); color: #fff; border-left-color: var(--gym-accent-bright); }
+.sidebar-link.active i { color: var(--gym-accent-bright); }
+.sidebar-footer { padding: 14px 20px; font-size: .8rem; color: #94a3b8; border-top: 1px solid rgba(255,255,255,.08); }
+
+@media (min-width: 992px) {
+  /* On large screens the sidebar is always visible and fixed to the left. */
+  .sidebar.offcanvas-lg { position: fixed; top: 0; bottom: 0; left: 0; z-index: 1030; visibility: visible; }
+  .app-main { margin-left: var(--sidebar-width); }
+}
+
+/* ---------- Top bar and content ---------- */
+.app-main { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 1020; height: var(--topbar-height);
+  display: flex; align-items: center; gap: 12px; padding: 0 24px;
+  background: #fff; border-bottom: 1px solid var(--gym-border);
+}
+.page-title { font-size: 1.25rem; font-weight: 700; margin: 0; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.topbar-date { color: #64748b; font-size: .9rem; }
+.user-btn { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; }
+.user-btn:hover, .user-btn.show { background: var(--gym-bg); }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--gym-dark); color: #fff; font-size: .8rem; font-weight: 700; }
+.user-name { font-weight: 600; }
+.role-badge { text-transform: uppercase; font-size: .68rem; letter-spacing: .04em; }
+.role-admin { background: var(--gym-accent); color: #fff; }
+.role-staff { background: #0f766e; color: #fff; }
+.app-content { flex: 1; padding: 24px; }
+
+/* ---------- Cards, tables, forms ---------- */
+.form-control, .form-select, .input-group-text { background-color: #fff; }
+.input-group-text { color: #64748b; }
+.card { border: 1px solid var(--gym-border); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+.card-header { background: #fff; font-weight: 600; padding: .85rem 1.1rem; border-bottom: 1px solid var(--gym-border); }
+.table > :not(caption) > * > * { padding: .7rem 1rem; }
+.table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; background: #f8fafc; border-bottom: 1px solid var(--gym-border); white-space: nowrap; }
+.list-group-item { padding: .75rem 1.1rem; }
+
+.stat-card .stat-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 10px; font-size: 1.25rem; }
+.stat-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; font-weight: 600; }
+.stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.stat-note { font-size: .8rem; color: #64748b; }
+
+.chart-box { position: relative; height: 290px; }
+.chart-box-sm { height: 240px; }
+.chart-empty { padding: 40px 0; text-align: center; }
+
+/* ---------- Login page ---------- */
+.login-wrap { display: flex; min-height: 100vh; }
+.login-brand { flex: 1; align-items: center; justify-content: center; padding: 48px; text-align: center; color: #fff; background: linear-gradient(135deg, var(--gym-dark) 0%, #1e293b 60%, #7c2d12 130%); }
+.login-brand h1 { font-size: 2.2rem; font-weight: 700; margin: 20px 0 12px; }
+.login-brand p { color: #cbd5e1; font-size: 1.1rem; max-width: 380px; margin: 0 auto; }
+.login-panel { flex: 0 0 520px; display: flex; align-items: center; justify-content: center; padding: 32px 24px; background: var(--gym-bg); }
+.login-card { width: 100%; max-width: 400px; background: #fff; padding: 32px; border-radius: 14px; box-shadow: 0 8px 30px rgba(15, 23, 42, .08); }
+@media (max-width: 991.98px) { .login-panel { flex: 1; } }
+
+/* ---------- Error pages ---------- */
+.error-box { text-align: center; padding: 56px 16px; }
+.error-code { font-size: 5rem; font-weight: 800; color: var(--gym-accent); line-height: 1; margin-bottom: 8px; }
+
+@media (max-width: 575.98px) {
+  .app-content { padding: 16px; }
+  .topbar { padding: 0 14px; }
+}
+
+/* ---------- Forms, details, plans (Phase 5) ---------- */
+.form-card { max-width: 860px; }
+.avatar-lg { width: 56px; height: 56px; font-size: 1.1rem; }
+.detail-list dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin-top: 12px; }
+.detail-list dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.plan-price { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.plan-currency { font-size: 1rem; font-weight: 600; color: #64748b; }
+.plan-inactive { opacity: .75; background: #f8fafc; }
+.pagination { --bs-pagination-active-bg: var(--gym-accent); --bs-pagination-active-border-color: var(--gym-accent); --bs-pagination-color: var(--gym-accent-hover); }
+
+/* Tighter cells for tables inside narrow cards (subscription history). */
+.table-compact > :not(caption) > * > * { padding: .6rem .7rem; }
+
+/* ---------- Subscriptions and payments (Phase 6) ---------- */
+.status-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--gym-border); border-radius: 999px; background: #fff; color: var(--bs-body-color); text-decoration: none; font-size: .9rem; }
+.status-chip:hover { border-color: #cbd5e1; background: #f8fafc; color: var(--bs-body-color); }
+.status-chip.active { border-color: var(--gym-dark); background: var(--gym-dark); color: #fff; }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.plan-preview { background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 8px; padding: 10px 14px; font-weight: 500; }
+.plan-preview:empty { display: none; }
+.form-check-input:checked { background-color: var(--gym-accent); border-color: var(--gym-accent); }
+.form-check-input:focus { border-color: #fdba74; box-shadow: 0 0 0 .2rem rgba(234, 88, 12, .2); }
+
+/* ---------- Reports (Phase 7) ---------- */
+.report-tabs .nav-link { color: var(--bs-body-color); background: #fff; border: 1px solid var(--gym-border); margin-right: 8px; }
+.report-tabs .nav-link.active { background: var(--gym-dark); border-color: var(--gym-dark); color: #fff; }
+.topbar-search { margin-left: 16px; max-width: 280px; flex: 1; }
+.topbar-search .form-control { background-color: var(--gym-bg); border-color: transparent; }
+
+/* Printing / "Save as PDF": only the report itself, without menus and buttons. */
+@media print {
+  .sidebar, .topbar, .no-print, .alert, .offcanvas-backdrop { display: none !important; }
+  .app-main { margin-left: 0 !important; }
+  .app-content { padding: 0 !important; }
+  body { background: #fff !important; }
+  .card { break-inside: avoid; box-shadow: none !important; }
+  .chart-box { break-inside: avoid; }
+  a { color: inherit !important; text-decoration: none !important; }
+}
+.form-card-narrow { max-width: 560px; }
