@@ -1,0 +1,77 @@
+{% extends "layout.html" %}
+{% from "_form_macros.html" import text_field, select_field, form_buttons %}
+{% set title = 'Renew subscription' if mode == 'renew' else 'New subscription' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <div class="card-header">
+    {% if mode == 'renew' %}Renew for {{ locked_member.first_name }} {{ locked_member.last_name }}
+      <span class="text-muted fw-normal">&middot; {{ locked_member.member_code }}</span>
+    {% else %}Sell a membership plan to a member{% endif %}
+  </div>
+  <div class="card-body">
+    {% if mode == 'renew' %}
+    <div class="alert alert-info small">
+      <i class="bi bi-info-circle me-1"></i>Previous subscription: <strong>{{ previous.plan_name }}</strong>, {{ previous.start_date|fmt_date }} to {{ previous.end_date|fmt_date }}.
+      The new one starts after the member's last subscription ends (or today if it already ended). You can change the plan or the date.
+    </div>
+    {% endif %}
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        {% if mode == 'renew' %}
+          <input type="hidden" name="member_id" value="{{ form.member_id }}">
+        {% else %}
+          <div class="col-12">
+            <label for="f_member_id" class="form-label">Member <span class="text-danger" title="Required">*</span></label>
+            <div class="mb-2">
+              <input type="search" class="form-control form-control-sm" aria-label="Type a name, phone number or ID to narrow the list" data-filter-select="#f_member_id" placeholder="Type a name, phone number or ID to narrow the list" autocomplete="off">
+              <div class="form-text filter-info"></div>
+            </div>
+            <select class="form-select{% if errors.get('member_id') %} is-invalid{% endif %}" id="f_member_id" name="member_id" required>
+              <option value="">Choose a member...</option>
+              {% for value, text in members %}<option value="{{ value }}" {% if (form.get('member_id') ~ '') == (value ~ '') %}selected{% endif %}>{{ text }}</option>{% endfor %}
+            </select>
+            {% if errors.get('member_id') %}<div class="invalid-feedback">{{ errors['member_id'] }}</div>{% endif %}
+          </div>
+        {% endif %}
+
+        <div class="col-md-6">
+          <label for="f_plan_id" class="form-label">Plan <span class="text-danger" title="Required">*</span></label>
+          <select class="form-select{% if errors.get('plan_id') %} is-invalid{% endif %}" id="f_plan_id" name="plan_id" required>
+            <option value="">Choose a plan...</option>
+            {% for p in plans %}
+              <option value="{{ p.id }}" data-days="{{ p.duration_days }}" data-price="{{ p.price }}" {% if (form.get('plan_id') ~ '') == (p.id ~ '') %}selected{% endif %}>
+                {{ p.name }} - {{ p.duration_days }} days - {{ p.price|money }}
+              </option>
+            {% endfor %}
+          </select>
+          {% if errors.get('plan_id') %}<div class="invalid-feedback">{{ errors['plan_id'] }}</div>{% endif %}
+        </div>
+        {{ text_field('start_date', 'Start date', form, errors, type='date', required=True, attrs={'max': max_start}, help='The end date is calculated from the plan.') }}
+        <div class="col-12"><div class="plan-preview" id="plan-preview" data-currency="{{ currency }}" aria-live="polite"></div></div>
+      </div>
+
+      <hr class="my-4">
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" role="switch" id="f_pay_now" name="pay_now" value="1" {% if form.get('pay_now') %}checked{% endif %}>
+        <label class="form-check-label fw-semibold" for="f_pay_now">Record a payment now</label>
+        <div class="form-text">The payment is dated today and saved together with the subscription. Leave it off to collect payment later.</div>
+      </div>
+      <div class="row g-3">
+        {{ text_field('amount', 'Amount received (' ~ currency ~ ')', form, errors, type='number', attrs={'min': 0.01, 'step': 0.01}, help='Up to the full price. Pay the rest later as a second payment.') }}
+        {{ select_field('method', 'Payment method', form, errors, methods) }}
+      </div>
+      {{ form_buttons(url_for('subscriptions.detail', subscription_id=previous.id) if mode == 'renew' else url_for('subscriptions.index'),
+                      'Renew subscription' if mode == 'renew' else 'Create subscription') }}
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subscription_form.js') }}"></script>
+{% endblock %}

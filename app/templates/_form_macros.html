@@ -1,0 +1,55 @@
+{# Form building blocks. Each field shows its own error message (from the server) under it.
+   Import with: {% from "_form_macros.html" import text_field, select_field, ... %} #}
+
+{% macro text_field(name, label, form, errors, type='text', required=False, help='', maxlength=None, col='col-md-6', attrs={}) %}
+<div class="{{ col }}">
+  <label for="f_{{ name }}" class="form-label">{{ label }}{% if required %} <span class="text-danger" title="Required">*</span>{% endif %}</label>
+  <input type="{{ type }}" class="form-control{% if errors.get(name) %} is-invalid{% endif %}" id="f_{{ name }}" name="{{ name }}"
+         value="{{ form.get(name) if form.get(name) is not none else '' }}"
+         {% if required %}required{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+         {% for key, value in attrs.items() %}{{ key }}="{{ value }}" {% endfor %}>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select_field(name, label, form, errors, options, required=False, blank='', help='', col='col-md-6') %}
+<div class="{{ col }}">
+  <label for="f_{{ name }}" class="form-label">{{ label }}{% if required %} <span class="text-danger" title="Required">*</span>{% endif %}</label>
+  <select class="form-select{% if errors.get(name) %} is-invalid{% endif %}" id="f_{{ name }}" name="{{ name }}" {% if required %}required{% endif %}>
+    {% if blank %}<option value="">{{ blank }}</option>{% endif %}
+    {% for value, text in options %}
+      <option value="{{ value }}" {% if (form.get(name) ~ '') == (value ~ '') %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro textarea_field(name, label, form, errors, maxlength=500, rows=3, help='', col='col-12') %}
+<div class="{{ col }}">
+  <label for="f_{{ name }}" class="form-label">{{ label }}</label>
+  <textarea class="form-control{% if errors.get(name) %} is-invalid{% endif %}" id="f_{{ name }}" name="{{ name }}"
+            rows="{{ rows }}" maxlength="{{ maxlength }}">{{ form.get(name) if form.get(name) is not none else '' }}</textarea>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro switch_field(name, label, form, help='', col='col-12') %}
+<div class="{{ col }}">
+  <div class="form-check form-switch">
+    <input class="form-check-input" type="checkbox" role="switch" id="f_{{ name }}" name="{{ name }}" value="1" {% if form.get(name) %}checked{% endif %}>
+    <label class="form-check-label" for="f_{{ name }}">{{ label }}</label>
+  </div>
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro form_buttons(cancel_url, submit_label) %}
+<div class="d-flex gap-2 mt-4">
+  <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{{ submit_label }}</button>
+  <a href="{{ cancel_url }}" class="btn btn-outline-secondary">Cancel</a>
+</div>
+{% endmacro %}

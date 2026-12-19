@@ -1,0 +1,139 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import status_badge, stat_card %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="h4 mb-1">Gym overview</h2>
+  <p class="text-muted mb-0">Here is what is happening at the gym today.</p>
+</div>
+
+{# ---- Statistic cards (all numbers come from the database) ---- #}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-4">
+  {{ stat_card('Total members', stats.total_members|number, 'bi-people-fill', 'primary',
+               stats.never_subscribed|number ~ ' never subscribed') }}
+  {{ stat_card('Active members', stats.active_members|number, 'bi-person-check-fill', 'success',
+               'Subscription valid today') }}
+  {{ stat_card('Expired / inactive', stats.inactive_members|number, 'bi-person-x-fill', 'danger',
+               stats.expired_members|number ~ ' expired') }}
+  {{ stat_card('Expiring soon', stats.expiring_soon|number, 'bi-hourglass-split', 'warning',
+               'Within the next 7 days') }}
+  {{ stat_card('Total revenue (' ~ currency ~ ')', stats.total_revenue|amount, 'bi-cash-stack', 'info',
+               'This month: ' ~ (stats.month_revenue|money)) }}
+</div>
+
+{# ---- Charts ---- #}
+<div class="row g-3 mb-4">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header">Monthly revenue <span class="text-muted fw-normal">(last 12 months)</span></div>
+      <div class="card-body">
+        <div class="chart-box"><canvas id="revenueChart" role="img" aria-label="Bar chart of monthly revenue"></canvas></div>
+        <p class="chart-empty text-muted d-none">No payments recorded yet.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Membership status</div>
+      <div class="card-body">
+        <div class="chart-box"><canvas id="statusChart" role="img" aria-label="Doughnut chart of member status"></canvas></div>
+        <p class="chart-empty text-muted d-none">No members yet.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">Subscriptions expiring in the next 7 days <a class="small fw-normal text-decoration-none" href="{{ url_for('subscriptions.index', status='expiring_soon') }}">View all</a></div>
+      {% if expiring_soon %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Member</th><th>Plan</th><th>Ends</th><th>Time left</th></tr></thead>
+          <tbody>
+          {% for row in expiring_soon %}
+            <tr>
+              <td><a class="fw-semibold text-decoration-none" href="{{ url_for('members.detail', member_id=row.member_id) }}">{{ row.first_name }} {{ row.last_name }}</a><div class="small text-muted">{{ row.member_code }}</div></td>
+              <td>{{ row.plan_name }}</td>
+              <td>{{ row.end_date|fmt_date }}</td>
+              <td><span class="badge text-bg-{{ 'danger' if row.days_left <= 1 else 'warning' }}">{{ row.days_left|days_left_text }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="card-body text-muted">No subscriptions are about to expire.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header">Active subscriptions by plan</div>
+      <div class="card-body">
+        <div class="chart-box chart-box-sm"><canvas id="planChart" role="img" aria-label="Bar chart of active subscriptions per plan"></canvas></div>
+        <p class="chart-empty text-muted d-none">No active subscriptions.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ---- Recent activity ---- #}
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">Recent payments <a class="small fw-normal text-decoration-none" href="{{ url_for('payments.index') }}">View all</a></div>
+      {% if recent_payments %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Date</th><th>Member</th><th>Method</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+          {% for pay in recent_payments %}
+            <tr>
+              <td class="text-nowrap">{{ pay.payment_date|fmt_date }}</td>
+              <td><a class="fw-semibold text-nowrap text-decoration-none" href="{{ url_for('members.detail', member_id=pay.member_id) }}">{{ pay.first_name }} {{ pay.last_name }}</a><div class="small text-muted text-nowrap">{{ pay.member_code }} &middot; {{ pay.plan_name }}</div></td>
+              <td class="text-nowrap">{{ pay.method|label }}</td>
+              <td class="text-end fw-semibold text-nowrap">{{ pay.amount|money }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="card-body text-muted">No payments recorded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header">Recent registrations</div>
+      {% if recent_members %}
+      <ul class="list-group list-group-flush">
+        {% for member in recent_members %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <a class="fw-semibold text-decoration-none" href="{{ url_for('members.detail', member_id=member.id) }}">{{ member.first_name }} {{ member.last_name }}</a>
+            <div class="small text-muted">{{ member.member_code }} &middot; joined {{ member.join_date|fmt_date }}</div>
+          </div>
+          {{ status_badge(member.status) }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <div class="card-body text-muted">No members registered yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# Data for the charts, safely encoded as JSON for static/js/dashboard.js #}
+<script type="application/json" id="dashboard-data">{{ {'charts': charts, 'currency': currency}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

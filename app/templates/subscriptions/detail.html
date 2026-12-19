@@ -1,0 +1,78 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import status_badge %}
+{% set s = subscription %}
+{% block title %}Subscription{% endblock %}
+{% block page_title %}Subscription details{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a href="{{ url_for('subscriptions.index') }}" class="text-decoration-none"><i class="bi bi-arrow-left me-1"></i>All subscriptions</a>
+  <div class="d-flex flex-wrap gap-2">
+    {% if s.balance > 0 %}<a class="btn btn-primary" href="{{ url_for('payments.create', subscription_id=s.id) }}"><i class="bi bi-cash-coin me-1"></i>Record payment</a>{% endif %}
+    {% if s.is_latest %}<a class="btn {{ 'btn-outline-primary' if s.balance > 0 else 'btn-primary' }}" href="{{ url_for('subscriptions.renew', subscription_id=s.id) }}"><i class="bi bi-arrow-repeat me-1"></i>Renew</a>{% endif %}
+    {% if current_user.is_admin %}
+      {% if s.payments %}
+        <button type="button" class="btn btn-outline-danger" disabled title="Delete its payments first"><i class="bi bi-trash me-1"></i>Delete</button>
+      {% else %}
+        <form method="post" action="{{ url_for('subscriptions.delete', subscription_id=s.id) }}" data-confirm="Delete this {{ s.plan_name }} subscription of {{ s.first_name }} {{ s.last_name }}? This cannot be undone.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h2 class="h5 mb-0">{{ s.plan_name }}</h2>{{ status_badge(s.status) }}
+      </div>
+      {% if s.status in ('active', 'expiring_soon') %}<div class="text-muted small mb-2">{{ s.days_left|days_left_text }} until it ends</div>{% endif %}
+      <dl class="detail-list mb-0">
+        <dt>Member</dt>
+        <dd><a href="{{ url_for('members.detail', member_id=s.member_id) }}">{{ s.first_name }} {{ s.last_name }}</a> <span class="text-muted">({{ s.member_code }})</span></dd>
+        <dt>Starts</dt><dd>{{ s.start_date|fmt_date }}</dd>
+        <dt>Ends</dt><dd>{{ s.end_date|fmt_date }} <span class="text-muted">({{ s.duration_days }}-day plan)</span></dd>
+        <dt>Price charged</dt><dd>{{ s.price_at_purchase|money }}</dd>
+        <dt>Created by</dt><dd>{{ s.created_by_name or '-' }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-xl-8">
+    <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+      <div class="col"><div class="card"><div class="card-body py-3"><div class="stat-label">Price</div><div class="stat-value">{{ s.price_at_purchase|money }}</div></div></div></div>
+      <div class="col"><div class="card"><div class="card-body py-3"><div class="stat-label">Paid</div><div class="stat-value">{{ s.paid|money }}</div></div></div></div>
+      <div class="col"><div class="card"><div class="card-body py-3"><div class="stat-label">Balance</div><div class="stat-value {% if s.balance > 0 %}text-danger{% else %}text-success{% endif %}">{{ s.balance|money }}</div></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">Payments for this subscription</div>
+      {% if s.payments %}
+      <div class="table-responsive">
+        <table class="table table-compact table-hover align-middle mb-0">
+          <thead><tr><th>Date</th><th>Method</th><th>Received by</th><th class="text-end">Amount</th>{% if current_user.is_admin %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+          <tbody>
+          {% for p in s.payments %}
+            <tr>
+              <td class="text-nowrap">{{ p.payment_date|fmt_date }}</td><td>{{ p.method|label }}</td><td>{{ p.received_by_name or '-' }}</td>
+              <td class="text-end fw-semibold text-nowrap">{{ p.amount|money }}</td>
+              {% if current_user.is_admin %}
+              <td class="text-end text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payments.edit', payment_id=p.id) }}" title="Correct this payment" aria-label="Correct payment of {{ p.amount|money }}"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{{ url_for('payments.delete', payment_id=p.id) }}" class="d-inline" data-confirm="Delete the payment of {{ p.amount|money }} made on {{ p.payment_date|fmt_date }}? The balance of the subscription will go up.">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('subscriptions.detail', subscription_id=s.id) }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete payment of {{ p.amount|money }}"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="card-body text-muted">No payments recorded yet.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

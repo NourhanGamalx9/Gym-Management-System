@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+{% block title %}Trainers{% endblock %}
+{% block page_title %}Trainers{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="text-muted mb-0">{{ trainers|length }} trainer{{ '' if trainers|length == 1 else 's' }} shown.</p>
+  {% if current_user.is_admin %}<a class="btn btn-primary" href="{{ url_for('trainers.create') }}"><i class="bi bi-person-plus-fill me-1"></i>Add trainer</a>{% endif %}
+</div>
+
+<form method="get" class="card card-body mb-3" role="search">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label for="q" class="form-label small mb-1">Search</label>
+      <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" id="q" name="q" value="{{ query }}" maxlength="100" placeholder="Name, phone or specialization"></div>
+    </div>
+    <div class="col-md-3">
+      <label for="status" class="form-label small mb-1">Status</label>
+      <select class="form-select" id="status" name="status" data-autosubmit>
+        <option value="">All</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-fill">Search</button>
+      {% if query or status %}<a href="{{ url_for('trainers.index') }}" class="btn btn-outline-secondary" title="Clear" aria-label="Clear search and filters"><i class="bi bi-x-lg"></i></a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  {% if trainers %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Name</th><th>Specialization</th><th>Phone</th><th>Email</th><th>Hired</th><th>Status</th><th class="text-end">Members</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for t in trainers %}
+        <tr>
+          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ url_for('trainers.detail', trainer_id=t.id) }}">{{ t.first_name }} {{ t.last_name }}</a></td>
+          <td>{{ t.specialization }}</td>
+          <td class="text-nowrap">{{ t.phone }}</td>
+          <td>{{ t.email or '-' }}</td>
+          <td class="text-nowrap">{{ t.hire_date|fmt_date }}</td>
+          <td>{% if t.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+          <td class="text-end">{{ t.member_count }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('trainers.detail', trainer_id=t.id) }}" title="View" aria-label="View {{ t.first_name }} {{ t.last_name }}"><i class="bi bi-eye"></i></a>
+            {% if current_user.is_admin %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('trainers.edit', trainer_id=t.id) }}" title="Edit" aria-label="Edit {{ t.first_name }} {{ t.last_name }}"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{{ url_for('trainers.delete', trainer_id=t.id) }}" class="d-inline"
+                  data-confirm="Delete trainer {{ t.first_name }} {{ t.last_name }}?{% if t.member_count %} Their {{ t.member_count }} member(s) will have no trainer.{% endif %}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete {{ t.first_name }} {{ t.last_name }}"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-center text-muted py-5"><i class="bi bi-search fs-1 d-block mb-2"></i>No trainers match your search.</div>
+  {% endif %}
+</div>
+{% endblock %}

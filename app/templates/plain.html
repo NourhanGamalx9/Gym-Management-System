@@ -1,0 +1,6 @@
+{# Simple centred page without sidebar (used for errors shown to people who are not logged in). #}
+{% extends "base.html" %}
+{% block body_class %}plain-body{% endblock %}
+{% block body %}
+<main class="container py-5">{% block content %}{% endblock %}</main>
+{% endblock %}

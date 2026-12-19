@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% from "_form_macros.html" import text_field, select_field, form_buttons %}
+{% set title = 'Record payment' if mode == 'create' else 'Correct payment' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <div class="card-header">{% if mode == 'edit' %}Payment of {{ payment.first_name }} {{ payment.last_name }} <span class="text-muted fw-normal">&middot; {{ payment.member_code }}</span>{% else %}Receive money for a subscription{% endif %}</div>
+  <div class="card-body">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        {% if mode == 'edit' %}
+          <div class="col-12">
+            <div class="alert alert-info small mb-0"><i class="bi bi-info-circle me-1"></i>
+              {{ payment.plan_name }} subscription, {{ payment.start_date|fmt_date }} to {{ payment.end_date|fmt_date }}, price {{ payment.price_at_purchase|money }}.
+              The subscription of a payment cannot be changed. Delete the payment and record a new one instead.</div>
+          </div>
+        {% else %}
+          <div class="col-12">
+            <label for="f_subscription_id" class="form-label">Subscription <span class="text-danger" title="Required">*</span></label>
+            {% if subscriptions %}
+            <div class="mb-2">
+              <input type="search" class="form-control form-control-sm" aria-label="Type a member name or ID to narrow the list" data-filter-select="#f_subscription_id" placeholder="Type a member name or ID to narrow the list" autocomplete="off">
+              <div class="form-text filter-info"></div>
+            </div>
+            <select class="form-select{% if errors.get('subscription_id') %} is-invalid{% endif %}" id="f_subscription_id" name="subscription_id" required>
+              <option value="">Choose a subscription...</option>
+              {% for s in subscriptions %}
+                <option value="{{ s.id }}" data-balance="{{ s.balance }}" {% if (form.get('subscription_id') ~ '') == (s.id ~ '') %}selected{% endif %}>
+                  {{ s.member_code }} - {{ s.first_name }} {{ s.last_name }} - {{ s.plan_name }} ({{ s.start_date|fmt_date }} to {{ s.end_date|fmt_date }}) - balance {{ s.balance|money }}
+                </option>
+              {% endfor %}
+            </select>
+            {% if errors.get('subscription_id') %}<div class="invalid-feedback">{{ errors['subscription_id'] }}</div>{% endif %}
+            <div class="form-text">Only subscriptions with a balance left to pay are listed.</div>
+            {% else %}
+              <div class="alert alert-success mb-0">Every subscription is fully paid. There is nothing to record.</div>
+            {% endif %}
+          </div>
+        {% endif %}
+        {{ text_field('amount', 'Amount (' ~ currency ~ ')', form, errors, type='number', required=True, attrs={'min': 0.01, 'step': 0.01},
+                      help='') }}
+        {{ text_field('payment_date', 'Payment date', form, errors, type='date', required=True, attrs={'max': today}) }}
+        {{ select_field('method', 'Payment method', form, errors, methods, required=True) }}
+        <div class="col-md-6 align-self-end"><div class="small text-muted" id="balance-hint" data-currency="{{ currency }}"></div></div>
+      </div>
+      {{ form_buttons(url_for('subscriptions.detail', subscription_id=payment.subscription_id) if mode == 'edit' else url_for('payments.index'),
+                      'Save changes' if mode == 'edit' else 'Record payment') }}
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/payment_form.js') }}"></script>
+{% endblock %}

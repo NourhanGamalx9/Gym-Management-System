@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% block title %}Users{% endblock %}
+{% block page_title %}Users{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="text-muted mb-0">Accounts that can log in. They are never deleted: payments and subscriptions keep the name of who recorded them. Disable an account instead.</p>
+  <a class="btn btn-primary" href="{{ url_for('users.create') }}"><i class="bi bi-person-plus-fill me-1"></i>New user</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Username</th><th>Full name</th><th>Role</th><th>Status</th><th class="text-end">Recorded</th><th>Created</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr {% if not u.is_active %}class="text-muted"{% endif %}>
+          <td class="text-nowrap fw-semibold">{{ u.username }}{% if u.id == current_user.id %} <span class="badge text-bg-light border">You</span>{% endif %}</td>
+          <td class="text-nowrap">{{ u.full_name }}</td>
+          <td><span class="badge role-badge role-{{ u.role }}">{{ u.role|capitalize }}</span></td>
+          <td>{% if u.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Disabled</span>{% endif %}</td>
+          <td class="text-end small text-nowrap">{{ u.payments_received }} payments<br>{{ u.subscriptions_created }} subscriptions</td>
+          <td class="text-nowrap small">{{ u.created_at[:10]|fmt_date }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('users.edit', user_id=u.id) }}" title="Edit" aria-label="Edit {{ u.username }}"><i class="bi bi-pencil"></i></a>
+            {% if u.id == current_user.id %}
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('auth.change_password') }}" title="Change my password" aria-label="Change my password"><i class="bi bi-key"></i></a>
+            {% else %}
+              <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('users.reset_password', user_id=u.id) }}" title="Set a new password" aria-label="Set a new password for {{ u.username }}"><i class="bi bi-key"></i></a>
+              <form method="post" action="{{ url_for('users.toggle', user_id=u.id) }}" class="d-inline"
+                    data-confirm="{% if u.is_active %}Disable the account {{ u.username }}? They will be signed out and cannot log in until you enable it again.{% else %}Enable the account {{ u.username }}? They will be able to log in again.{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-success' }}"
+                        title="{{ 'Disable' if u.is_active else 'Enable' }}" aria-label="{{ 'Disable' if u.is_active else 'Enable' }} {{ u.username }}">
+                  <i class="bi {{ 'bi-person-slash' if u.is_active else 'bi-person-check' }}"></i></button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import status_badge %}
+{% from "_pagination.html" import pager %}
+{% block title %}Subscriptions{% endblock %}
+{% block page_title %}Subscriptions{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2" role="group" aria-label="Show subscriptions by status">
+    {% macro chip(value, label, count, color) %}
+      <a href="{{ url_for('subscriptions.index', status=value) if value else url_for('subscriptions.index') }}"
+         class="status-chip {% if status == value %}active{% endif %}" {% if status == value %}aria-current="true"{% endif %}>
+        <span class="status-dot bg-{{ color }}"></span>{{ label }}{% if count is not none %} <strong>{{ count }}</strong>{% endif %}
+      </a>
+    {% endmacro %}
+    {{ chip('', 'All', counts.valid_now + counts.upcoming + counts.expired, 'secondary') }}
+    {{ chip('active', 'Active', counts.valid_now, 'success') }}
+    {{ chip('expiring_soon', 'Expiring soon', counts.expiring_soon, 'warning') }}
+    {{ chip('upcoming', 'Upcoming', counts.upcoming, 'info') }}
+    {{ chip('expired', 'Expired', counts.expired, 'danger') }}
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('subscriptions.create') }}"><i class="bi bi-plus-lg me-1"></i>New subscription</a>
+</div>
+<p class="small text-muted mb-3">Active means valid today (it includes subscriptions that are expiring soon). Expiring soon means 7 days or fewer left.</p>
+
+<form method="get" class="card card-body mb-3" role="search">
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-4">
+      <label for="q" class="form-label small mb-1">Search member</label>
+      <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" id="q" name="q" value="{{ query }}" maxlength="100" placeholder="Name, phone or ID"></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label for="plan" class="form-label small mb-1">Plan</label>
+      <select class="form-select" id="plan" name="plan" data-autosubmit>
+        <option value="">All plans</option>
+        {% for p in plans %}<option value="{{ p.id }}" {% if plan == p.id|string %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label for="payment" class="form-label small mb-1">Payment</label>
+      <select class="form-select" id="payment" name="payment" data-autosubmit>
+        <option value="">All</option>
+        <option value="unpaid" {% if payment == 'unpaid' %}selected{% endif %}>Balance to pay</option>
+        <option value="paid" {% if payment == 'paid' %}selected{% endif %}>Fully paid</option>
+      </select>
+    </div>
+    <div class="col-lg-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-fill">Search</button>
+      {% if filters_used %}<a href="{{ url_for('subscriptions.index') }}" class="btn btn-outline-secondary" title="Clear search and filters" aria-label="Clear search and filters"><i class="bi bi-x-lg"></i></a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  {% if subscriptions %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Member</th><th>Plan</th><th>Period</th><th>Status</th><th class="text-end">Price</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in subscriptions %}
+        <tr>
+          <td class="text-nowrap">
+            <a class="fw-semibold text-decoration-none" href="{{ url_for('members.detail', member_id=s.member_id) }}">{{ s.first_name }} {{ s.last_name }}</a>
+            <div class="small text-muted">{{ s.member_code }}</div>
+          </td>
+          <td class="text-nowrap">{{ s.plan_name }}</td>
+          <td class="text-nowrap small">{{ s.start_date|fmt_date }}<br><span class="text-muted">to</span> {{ s.end_date|fmt_date }}</td>
+          <td>{{ status_badge(s.status) }}</td>
+          <td class="text-end text-nowrap">{{ s.price_at_purchase|money }}</td>
+          <td class="text-end text-nowrap">{{ s.paid|money }}</td>
+          <td class="text-end text-nowrap {% if s.balance > 0 %}text-danger fw-semibold{% endif %}">{{ s.balance|money }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('subscriptions.detail', subscription_id=s.id) }}" title="View" aria-label="View subscription of {{ s.first_name }} {{ s.last_name }}"><i class="bi bi-eye"></i></a>
+            {% if s.is_latest %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('subscriptions.renew', subscription_id=s.id) }}" title="Renew" aria-label="Renew subscription of {{ s.first_name }} {{ s.last_name }}"><i class="bi bi-arrow-repeat"></i></a>{% endif %}
+            {% if s.balance > 0 %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payments.create', subscription_id=s.id) }}" title="Record payment" aria-label="Record payment for {{ s.first_name }} {{ s.last_name }}"><i class="bi bi-cash-coin"></i></a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(pagination, 'subscriptions') }}
+  {% else %}
+  <div class="card-body text-center text-muted py-5">
+    <i class="bi bi-search fs-1 d-block mb-2"></i>
+    {% if filters_used %}No subscriptions match your search.<div class="mt-2"><a href="{{ url_for('subscriptions.index') }}">Clear search and filters</a></div>
+    {% else %}No subscriptions yet. <a href="{{ url_for('subscriptions.create') }}">Create the first one</a>.{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

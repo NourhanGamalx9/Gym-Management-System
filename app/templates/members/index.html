@@ -1,0 +1,98 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import status_badge %}
+{% from "_pagination.html" import pager %}
+{% block title %}Members{% endblock %}
+{% block page_title %}Members{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="text-muted mb-0">Search by name, phone number or membership ID, and filter by status or trainer.</p>
+  <a class="btn btn-primary" href="{{ url_for('members.create') }}"><i class="bi bi-person-plus-fill me-1"></i>Add member</a>
+</div>
+
+<form method="get" class="card card-body mb-3" role="search">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-5">
+      <label for="q" class="form-label small mb-1">Search</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" id="q" name="q" value="{{ query }}" maxlength="100"
+               placeholder="Name, phone or ID (e.g. GYM-0012)">
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label for="status" class="form-label small mb-1">Status</label>
+      <select class="form-select" id="status" name="status" data-autosubmit>
+        <option value="">All</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="expired" {% if status == 'expired' %}selected{% endif %}>Expired</option>
+        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive (never subscribed)</option>
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label for="trainer" class="form-label small mb-1">Trainer</label>
+      <select class="form-select" id="trainer" name="trainer" data-autosubmit>
+        <option value="">All trainers</option>
+        <option value="none" {% if trainer == 'none' %}selected{% endif %}>No trainer</option>
+        {% for t in trainers %}
+          <option value="{{ t.id }}" {% if trainer == t.id|string %}selected{% endif %}>{{ t.first_name }} {{ t.last_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-fill">Search</button>
+      {% if filters_used %}<a href="{{ url_for('members.index') }}" class="btn btn-outline-secondary" title="Clear search and filters" aria-label="Clear search and filters"><i class="bi bi-x-lg"></i></a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  {% if members %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>ID</th><th>Name</th><th>Phone</th><th>Status</th><th>Membership</th><th>Trainer</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+      {% for m in members %}
+        <tr>
+          <td class="text-nowrap fw-semibold">{{ m.member_code }}</td>
+          <td class="text-nowrap">
+            <a class="fw-semibold text-decoration-none" href="{{ url_for('members.detail', member_id=m.id) }}">{{ m.first_name }} {{ m.last_name }}</a>
+            <div class="small text-muted">Joined {{ m.join_date|fmt_date }}</div>
+          </td>
+          <td class="text-nowrap">{{ m.phone }}</td>
+          <td>{{ status_badge(m.status) }}</td>
+          <td class="text-nowrap small">
+            {% if m.status == 'active' %}Valid until {{ m.last_end|fmt_date }}
+            {% elif m.status == 'expired' %}Ended {{ m.last_end|fmt_date }}
+            {% else %}<span class="text-muted">No subscription yet</span>{% endif %}
+          </td>
+          <td class="text-nowrap">{{ m.trainer_name or '-' }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('members.detail', member_id=m.id) }}" title="View" aria-label="View {{ m.first_name }} {{ m.last_name }}"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('members.edit', member_id=m.id) }}" title="Edit" aria-label="Edit {{ m.first_name }} {{ m.last_name }}"><i class="bi bi-pencil"></i></a>
+            {% if current_user.is_admin %}
+            <form method="post" action="{{ url_for('members.delete', member_id=m.id) }}" class="d-inline"
+                  data-confirm="Delete member {{ m.first_name }} {{ m.last_name }} ({{ m.member_code }})? This cannot be undone.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete {{ m.first_name }} {{ m.last_name }}"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(pagination, 'members') }}
+  {% else %}
+  <div class="card-body text-center text-muted py-5">
+    <i class="bi bi-search fs-1 d-block mb-2"></i>
+    {% if filters_used %}No members match your search.
+      <div class="mt-2"><a href="{{ url_for('members.index') }}">Clear search and filters</a></div>
+    {% else %}No members yet. <a href="{{ url_for('members.create') }}">Add the first member</a>.{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

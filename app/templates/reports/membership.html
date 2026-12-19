@@ -1,0 +1,148 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import stat_card %}
+{% from "reports/_tabs.html" import tabs with context %}
+{% set stats = report.stats %}
+{% block title %}Membership report{% endblock %}
+{% block page_title %}Reports &amp; Statistics{% endblock %}
+
+{% block content %}
+{{ tabs('membership') }}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h2 class="h4 mb-1">Membership report</h2>
+    <p class="text-muted mb-0">Situation of the memberships on <strong>{{ today|fmt_date }}</strong>. Every figure is calculated from the database.</p>
+  </div>
+  <div class="d-flex gap-2 no-print">
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download me-1"></i>Export members (CSV)</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{{ url_for('reports.membership_csv') }}">All members</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('reports.membership_csv', status='active') }}">Active members</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('reports.membership_csv', status='expired') }}">Expired members</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('reports.membership_csv', status='inactive') }}">Never subscribed</a></li>
+      </ul>
+    </div>
+    <button type="button" class="btn btn-outline-secondary" data-print><i class="bi bi-printer me-1"></i>Print / Save as PDF</button>
+  </div>
+</div>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-3">
+  {{ stat_card('Total members', stats.total_members|number, 'bi-people-fill', 'primary', stats.new_this_month|number ~ ' joined this month') }}
+  {{ stat_card('Active members', stats.active|number, 'bi-person-check-fill', 'success', stats.active_pct|percent ~ ' of all members') }}
+  {{ stat_card('Expired members', stats.expired|number, 'bi-person-x-fill', 'danger', stats.expired_pct|percent ~ ' of all members') }}
+  {{ stat_card('Never subscribed', stats.never_subscribed|number, 'bi-person-dash-fill', 'secondary', stats.never_pct|percent ~ ' of all members') }}
+  {{ stat_card('Renewal rate', stats.renewal_rate|percent, 'bi-arrow-repeat', 'info',
+               stats.renewal_renewed|number ~ ' of ' ~ stats.renewal_ended|number ~ ' ended in ' ~ renewal_days ~ ' days') }}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-4">
+    <div class="card h-100"><div class="card-header">Membership status</div><div class="card-body">
+      <div class="chart-box"><canvas data-chart="status" role="img" aria-label="Doughnut chart of members by status"></canvas></div>
+      <p class="chart-empty text-muted d-none">No members yet.</p></div></div>
+  </div>
+  <div class="col-xl-8">
+    <div class="card h-100"><div class="card-header">New members per month <span class="text-muted fw-normal">(last 12 months)</span></div><div class="card-body">
+      <div class="chart-box"><canvas data-chart="new_members" role="img" aria-label="Bar chart of new members per month"></canvas></div>
+      <p class="chart-empty text-muted d-none">No members joined in this period.</p></div></div>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-xl-6">
+    <div class="card h-100"><div class="card-header">Active subscriptions by plan</div><div class="card-body">
+      <div class="chart-box chart-box-sm"><canvas data-chart="plans" role="img" aria-label="Bar chart of active subscriptions per plan"></canvas></div>
+      <p class="chart-empty text-muted d-none">No active subscriptions.</p></div></div>
+  </div>
+  <div class="col-xl-6">
+    <div class="card h-100"><div class="card-header">Active members per trainer</div><div class="card-body">
+      <div class="chart-box chart-box-sm"><canvas data-chart="trainers" role="img" aria-label="Bar chart of active members per trainer"></canvas></div>
+      <p class="chart-empty text-muted d-none">No active members.</p></div></div>
+  </div>
+</div>
+
+<form method="get" class="card card-body mb-3 no-print">
+  <div class="row g-2 align-items-end">
+    <div class="col-sm-6 col-lg-3">
+      <label for="expiring" class="form-label small mb-1">Expiring within</label>
+      <select id="expiring" name="expiring" class="form-select" data-autosubmit>
+        {% for d in expiring_choices %}<option value="{{ d }}" {% if d == report.expiring_days %}selected{% endif %}>{{ d }} days</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label for="lapsed" class="form-label small mb-1">Lapsed during the last</label>
+      <select id="lapsed" name="lapsed" class="form-select" data-autosubmit>
+        {% for d in lapsed_choices %}<option value="{{ d }}" {% if d == report.lapsed_days %}selected{% endif %}>{{ d }} days</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-6 text-muted small">These two lists show who to contact: members about to expire, and members who stopped recently.</div>
+  </div>
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-xxl-6">
+    <div class="card h-100">
+      <div class="card-header">Subscriptions expiring within {{ report.expiring_days }} days <span class="badge text-bg-warning ms-1">{{ report.expiring|length }}</span></div>
+      {% if report.expiring %}
+      <div class="table-responsive"><table class="table table-compact table-hover align-middle mb-0">
+        <thead><tr><th>Member</th><th>Plan</th><th>Ends</th><th>Time left</th><th class="text-end">Balance</th></tr></thead>
+        <tbody>
+        {% for r in report.expiring %}
+          <tr>
+            <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ url_for('members.detail', member_id=r.member_id) }}">{{ r.first_name }} {{ r.last_name }}</a><div class="small text-muted">{{ r.phone }}</div></td>
+            <td class="text-nowrap">{{ r.plan_name }}</td><td class="text-nowrap">{{ r.end_date|fmt_date }}</td>
+            <td><span class="badge text-bg-{{ 'danger' if r.days_left <= 1 else 'warning' }}">{{ r.days_left|days_left_text }}</span></td>
+            <td class="text-end text-nowrap {% if r.balance > 0 %}text-danger fw-semibold{% endif %}">{{ r.balance|money }}</td>
+          </tr>
+        {% endfor %}
+        </tbody></table></div>
+      {% else %}<div class="card-body text-muted">No subscriptions are about to expire in this period.</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-xxl-6">
+    <div class="card h-100">
+      <div class="card-header">Lapsed during the last {{ report.lapsed_days }} days <span class="badge text-bg-danger ms-1">{{ report.lapsed|length }}</span></div>
+      {% if report.lapsed %}
+      <div class="table-responsive"><table class="table table-compact table-hover align-middle mb-0">
+        <thead><tr><th>Member</th><th>Last plan</th><th>Ended</th><th>Days ago</th></tr></thead>
+        <tbody>
+        {% for r in report.lapsed %}
+          <tr>
+            <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ url_for('members.detail', member_id=r.member_id) }}">{{ r.first_name }} {{ r.last_name }}</a><div class="small text-muted">{{ r.phone }}</div></td>
+            <td class="text-nowrap">{{ r.plan_name }}</td><td class="text-nowrap">{{ r.last_end|fmt_date }}</td><td>{{ r.days_since }}</td>
+          </tr>
+        {% endfor %}
+        </tbody></table></div>
+      {% else %}<div class="card-body text-muted">No memberships lapsed in this period.</div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">More statistics</div>
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-4 col-xl-3">Average subscriptions per member</dt><dd class="col-sm-8 col-xl-9">{{ stats.avg_subscriptions if stats.avg_subscriptions is not none else '-' }} (members who have subscribed at least once)</dd>
+      <dt class="col-sm-4 col-xl-3">New members this month</dt><dd class="col-sm-8 col-xl-9">{{ stats.new_this_month|number }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card report-notes no-print">
+  <div class="card-body small text-muted">
+    <strong>How the numbers are calculated.</strong>
+    <strong>Active</strong>: has a subscription that covers today. <strong>Expired</strong>: had subscriptions, but none covers today.
+    <strong>Never subscribed</strong>: registered but never bought a plan.
+    <strong>Expiring</strong>: a current subscription ending within the chosen days that has not been renewed.
+    <strong>Lapsed</strong>: no current or future subscription, last one ended within the chosen days.
+    <strong>Renewal rate</strong>: of the subscriptions that ended in the last {{ renewal_days }} days, the share followed by another subscription of the same member.
+  </div>
+</div>
+
+<script type="application/json" id="report-data">{{ {'charts': report.charts, 'currency': currency}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

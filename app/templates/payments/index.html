@@ -1,0 +1,82 @@
+{% extends "layout.html" %}
+{% from "_pagination.html" import pager %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="text-muted mb-0">Search by member and filter by payment method or date.</p>
+  <a class="btn btn-primary" href="{{ url_for('payments.create') }}"><i class="bi bi-plus-lg me-1"></i>Record payment</a>
+</div>
+
+<form method="get" class="card card-body mb-3" role="search">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-3">
+      <label for="q" class="form-label small mb-1">Search member</label>
+      <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" id="q" name="q" value="{{ query }}" maxlength="100" placeholder="Name, phone or ID"></div>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label for="method" class="form-label small mb-1">Method</label>
+      <select class="form-select" id="method" name="method" data-autosubmit>
+        <option value="">All methods</option>
+        {% for value, text in methods %}<option value="{{ value }}" {% if method == value %}selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label for="date_from" class="form-label small mb-1">From</label>
+      <input type="date" class="form-control" id="date_from" name="date_from" value="{{ date_from }}">
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label for="date_to" class="form-label small mb-1">To</label>
+      <input type="date" class="form-control" id="date_to" name="date_to" value="{{ date_to }}">
+    </div>
+    <div class="col-sm-6 col-lg-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary flex-fill">Apply</button>
+      {% if filters_used %}<a href="{{ url_for('payments.index') }}" class="btn btn-outline-secondary" title="Clear search and filters" aria-label="Clear search and filters"><i class="bi bi-x-lg"></i></a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+    <span>{{ pagination.total }} payment{{ '' if pagination.total == 1 else 's' }}{% if filters_used %} found{% endif %}</span>
+    <span>Total: <strong>{{ total_amount|money }}</strong></span>
+  </div>
+  {% if payments %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Date</th><th>Member</th><th>Subscription</th><th>Method</th><th>Received by</th><th class="text-end">Amount</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr>
+          <td class="text-nowrap">{{ p.payment_date|fmt_date }}</td>
+          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ url_for('members.detail', member_id=p.member_id) }}">{{ p.first_name }} {{ p.last_name }}</a><div class="small text-muted">{{ p.member_code }}</div></td>
+          <td class="text-nowrap small">{{ p.plan_name }}<div class="text-muted">{{ p.start_date|fmt_date }} &ndash; {{ p.end_date|fmt_date }}</div></td>
+          <td class="text-nowrap">{{ p.method|label }}</td>
+          <td class="text-nowrap">{{ p.received_by_name or '-' }}</td>
+          <td class="text-end fw-semibold text-nowrap">{{ p.amount|money }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('subscriptions.detail', subscription_id=p.subscription_id) }}" title="View subscription" aria-label="View subscription of {{ p.first_name }} {{ p.last_name }}"><i class="bi bi-eye"></i></a>
+            {% if current_user.is_admin %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payments.edit', payment_id=p.id) }}" title="Correct" aria-label="Correct payment of {{ p.first_name }} {{ p.last_name }}"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{{ url_for('payments.delete', payment_id=p.id) }}" class="d-inline" data-confirm="Delete the payment of {{ p.amount|money }} from {{ p.first_name }} {{ p.last_name }} ({{ p.payment_date|fmt_date }})? The balance of the subscription will go up.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete payment of {{ p.first_name }} {{ p.last_name }}"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(pagination, 'payments') }}
+  {% else %}
+  <div class="card-body text-center text-muted py-5">
+    <i class="bi bi-search fs-1 d-block mb-2"></i>
+    {% if filters_used %}No payments match your search.<div class="mt-2"><a href="{{ url_for('payments.index') }}">Clear search and filters</a></div>{% else %}No payments recorded yet.{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

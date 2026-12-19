@@ -1,0 +1,97 @@
+{# Main layout for logged-in pages: sidebar + top bar + content. #}
+{% extends "base.html" %}
+{% block body_class %}app-body{% endblock %}
+
+{% block body %}
+{# Sidebar: fixed on large screens, slides in (offcanvas) on small screens. #}
+<aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main menu">
+  <div class="sidebar-inner">
+    <div class="sidebar-brand">
+      <a href="{{ url_for('dashboard.index') }}" class="brand-link">
+        <span class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></span>
+        <span>Gym Manager</span>
+      </a>
+      <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas"
+              data-bs-target="#sidebar" aria-label="Close menu"></button>
+    </div>
+    <nav class="sidebar-nav" aria-label="Sections">
+      {% for item in nav_items %}
+        <a class="sidebar-link {% if item.active %}active{% endif %}" href="{{ url_for(item.endpoint) }}"
+           {% if item.active %}aria-current="page"{% endif %}>
+          <i class="bi {{ item.icon }}"></i><span>{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-footer">
+      <i class="bi bi-hdd-network"></i> Running locally on this computer
+    </div>
+  </div>
+</aside>
+
+<div class="app-main">
+  <header class="topbar">
+    <button class="btn btn-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar"
+            aria-controls="sidebar" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
+    <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+    {% if nav_items|selectattr('endpoint', 'equalto', 'members.index')|list %}
+    <form class="topbar-search d-none d-lg-block" action="{{ url_for('members.index') }}" method="get" role="search">
+      <label for="quick-search" class="visually-hidden">Find a member</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text border-0"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control" id="quick-search" name="q" maxlength="100" placeholder="Find a member..." title="Search members by name, phone number or ID">
+      </div>
+    </form>
+    {% endif %}
+    <div class="topbar-right">
+      <span class="topbar-date d-none d-md-inline"><i class="bi bi-calendar3"></i> {{ today_display }}</span>
+      <div class="dropdown">
+        <button class="btn user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="avatar">{{ current_user.full_name|initials }}</span>
+          <span class="d-none d-md-inline user-name">{{ current_user.full_name }}</span>
+          <i class="bi bi-chevron-down small"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li class="px-3 py-2">
+            <div class="fw-semibold">{{ current_user.full_name }}</div>
+            <span class="badge role-badge role-{{ current_user.role }}">{{ current_user.role|capitalize }}</span>
+            <span class="text-muted small ms-1">@{{ current_user.username }}</span>
+          </li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>Change password</a></li>
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>Log out</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-content">
+    {% include "_flashes.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{# Confirmation dialog for destructive actions.
+   Usage on any form:  <form method="post" data-confirm="Delete this member?"> #}
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="confirmModalTitle">
+          <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Please confirm
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="confirmModalBody">Are you sure?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmModalOk">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

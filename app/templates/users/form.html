@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% from "_form_macros.html" import text_field, select_field, switch_field, form_buttons %}
+{% set title = 'New user' if mode == 'create' else 'Edit user' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <div class="card-header">{% if mode == 'edit' %}{{ user.username }}{% else %}Create an account{% endif %}</div>
+  <div class="card-body">
+    {% if mode == 'edit' and is_self %}
+      <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>This is your own account: you can change your name, but not your role or status.</div>
+    {% endif %}
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        {% if mode == 'create' %}
+          {{ text_field('username', 'Username', form, errors, required=True, maxlength=30, help='3-30 letters, digits, dots, hyphens or underscores. It cannot be changed later.', attrs={'autocomplete': 'off'}) }}
+        {% endif %}
+        {{ text_field('full_name', 'Full name', form, errors, required=True, maxlength=60) }}
+        {% if mode == 'edit' and is_self %}
+          <div class="col-md-6"><label class="form-label" for="f_role_fixed">Role</label><input class="form-control" id="f_role_fixed" value="{{ user.role|capitalize }}" disabled></div>
+        {% else %}
+          {{ select_field('role', 'Role', form, errors, [('staff', 'Staff - daily operations'), ('admin', 'Admin - full access')], required=True,
+                          help='Staff cannot delete data, manage trainers/plans/users or see the revenue report.') }}
+        {% endif %}
+        {% if mode == 'create' %}
+          {{ text_field('password', 'Password', form, errors, type='password', required=True, maxlength=128, attrs={'autocomplete': 'new-password'}, help='At least 8 characters, with at least one letter and one digit.') }}
+          {{ text_field('password_confirm', 'Password again', form, errors, type='password', required=True, maxlength=128, attrs={'autocomplete': 'new-password'}) }}
+        {% endif %}
+        {% if not (mode == 'edit' and is_self) %}
+          {{ switch_field('is_active', 'Active (can log in)', form) }}
+        {% endif %}
+      </div>
+      {{ form_buttons(url_for('users.index'), 'Save changes' if mode == 'edit' else 'Create account') }}
+    </form>
+  </div>
+</div>
+{% endblock %}
