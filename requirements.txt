@@ -1,0 +1,4 @@
+# Packages needed to run the Gym Management System (installed automatically by start.bat)
+Flask>=3.0,<4.0
+Flask-Login==0.6.3
+Werkzeug>=3.0,<4.0
